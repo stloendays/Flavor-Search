@@ -28,7 +28,7 @@ A full-stack flavor and chemical-data platform spanning data acquisition, struct
 
 ### Requirements
 
-- Node.js
+- Node.js 22 (LTS)
 - Python
 - MySQL or XAMPP
 
@@ -47,15 +47,17 @@ quick-start.bat
 setup-database.bat
 ```
 
-2. Start the backend:
+2. Copy `backend/config.example` to `backend/.env` and set your MySQL password. On Windows PowerShell, use `Copy-Item backend/config.example backend/.env`.
+
+3. Start the backend:
 
 ```bash
 cd backend
-npm install
+npm ci
 npm run dev
 ```
 
-3. Start the frontend:
+4. Start the frontend:
 
 ```bash
 cd frontend
@@ -69,7 +71,8 @@ flavor/
 ├── backend/
 │   ├── app.js
 │   ├── package.json
-│   └── .env
+│   ├── config.example
+│   └── test/
 ├── frontend/
 │   ├── index.html
 │   ├── flavor.html
@@ -93,8 +96,9 @@ Default backend environment variables:
 
 ```text
 DB_HOST=localhost
+DB_PORT=3306
 DB_USER=root
-DB_PASSWORD=123456
+DB_PASSWORD=your_mysql_password
 DB_NAME=flavor_db
 PORT=5000
 NODE_ENV=development
@@ -103,9 +107,22 @@ NODE_ENV=development
 ## API
 
 - `GET /api/flavors/:type` - retrieve structured information for a flavor type.
-- `GET /api/health` - backend health check.
+- `GET /api/health` - HTTP liveness (independent of MySQL).
+- `GET /api/ready` - database readiness (`200` when connected, `503` when unavailable).
 
 The backend uses parameterized MySQL queries and returns structured JSON consumed by the frontend.
+
+## Database initialization and tests
+
+The default schema, configuration and Windows setup now consistently use `flavor_db`. The seed script can be run twice without inserting duplicate seed rows. Existing installations that already store data in `flavor_codex` can keep their original database by setting `DB_NAME=flavor_codex` in `backend/.env`; this change does not rename or migrate an existing database. Back up your database before any manual migration.
+
+```bash
+cd backend
+npm ci
+npm test
+```
+
+Local tests use an injected database pool. GitHub Actions also initializes a fresh MySQL database twice and checks the real API and seed counts. To run the optional integration test locally, point `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` and `DB_NAME` at a fresh test database initialized from `database/flavor_schema.sql`, and set `RUN_DB_INTEGRATION=1`. Never use a production database for the seed-count integration test.
 
 ## Frontend
 
