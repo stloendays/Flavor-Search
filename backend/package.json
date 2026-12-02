@@ -5,9 +5,13 @@
   "scripts": {
     "start": "node app.js",
     "dev": "nodemon app.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test"
   },
-  "keywords": ["flavor", "database", "api"],
+  "keywords": [
+    "flavor",
+    "database",
+    "api"
+  ],
   "author": "",
   "license": "ISC",
   "description": "Flavor Database Backend API",

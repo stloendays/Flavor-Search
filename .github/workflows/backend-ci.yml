@@ -1,0 +1,55 @@
+name: Backend tests
+
+on:
+  push:
+    paths: ['backend/**', 'database/**', '.github/workflows/backend-ci.yml']
+  pull_request:
+    paths: ['backend/**', 'database/**', '.github/workflows/backend-ci.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: flavor_ci_only
+          MYSQL_ROOT_HOST: '%'
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+        working-directory: backend
+      - name: Initialize database twice (verify repeat-safe seeds)
+        env:
+          MYSQL_CONTAINER: ${{ job.services.mysql.id }}
+        run: |
+          for attempt in 1 2; do
+            docker exec -i "$MYSQL_CONTAINER" mysql --default-character-set=utf8mb4 -uroot -pflavor_ci_only < database/flavor_schema.sql
+          done
+      - name: HTTP unit and real database integration tests
+        working-directory: backend
+        env:
+          DB_HOST: 127.0.0.1
+          DB_PORT: '3306'
+          DB_USER: root
+          DB_PASSWORD: flavor_ci_only
+          DB_NAME: flavor_db
+          RUN_DB_INTEGRATION: '1'
+        run: npm test
